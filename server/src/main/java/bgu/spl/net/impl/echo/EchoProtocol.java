@@ -2,10 +2,13 @@ package bgu.spl.net.impl.echo;
 
 import bgu.spl.net.api.MessagingProtocol;
 import java.time.LocalDateTime;
+import bgu.spl.net.srv.Connections;
+
 
 public class EchoProtocol implements MessagingProtocol<String> {
 
     private boolean shouldTerminate = false;
+    private Connections<String> connection;
 
     @Override
     public String process(String msg) {
