@@ -11,7 +11,7 @@ import bgu.spl.net.impl.frame.Frame;
 public class StompMessagingProtocolImpl implements StompMessagingProtocol<String> {
 
     private int connectionId;
-    private ConnectionsImpl<String> connections;
+    private ConnectionsImpl connections;
     private boolean shouldTerminate = false;
     private boolean isLoggedIn = false;
     private String currentUser = null; // Store username after login
@@ -23,7 +23,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<String
     @Override
     public void start(int connectionId, Connections<String> connections) {
         this.connectionId = connectionId;
-        this.connections = (ConnectionsImpl<String>) connections;
+        this.connections = (ConnectionsImpl) connections;
         this.connections.giveUserTopicToIdMap(connectionId, topicToId);
     }
 
@@ -87,6 +87,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<String
         }
 
         // TODO: Validate against your Database (User/Password check)
+        
         // boolean success = Database.getInstance().validate(login, passcode);
         boolean success = true; // Mocking success for now
 
@@ -156,37 +157,19 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<String
             sendError(frame, "Channel not found", "User not subscribed to channel.");
             return;
         }
-
-        for(Integer subscriberId : connections.getSubscribers(destination)) {
-            Map map = connections.getUserTopicToIdMap(subscriberId)
-            String subId = topicToId.get(destination);
-            String msgFrame = "MESSAGE\n" +
-                              "subscription:" + map.get(destination) + "\n" +
-                              "message-id:" + System.currentTimeMillis() + "\n" +
-                              "destination:" + destination + "\n" +
-                              "\n" +
-                              frame.body + 
-                              "\u0000";
-            connections.send(subscriberId, msgFrame);
-        }
-        // // Construct the MESSAGE frame to broadcast [cite: 89-93]
-        // // Note: You need a unique message-id. Use a static counter or UUID.
-        // String msgFrame = "MESSAGE\n" +
-        //                   "subscription:SUB_ID_PLACEHOLDER\n" + // ConnectionsImpl must fill this per user!
-        //                   "message-id:" + System.currentTimeMillis() + "\n" +
-        //                   "destination:" + destination + "\n" +
-        //                   "\n" +
-        //                   frame.body + 
-        //                   "\u0000";
-
-        // // Broadcast to channel
-        // connections.send(destination, msgFrame);
         
-        handleReceipt(frame);
-    }
+        // Construct the MESSAGE frame to broadcast [cite: 89-93]
+        // Note: You need a unique message-id. Use a static counter or UUID.
+        String msgFrame = "MESSAGE\n" +
+                          "subscription:SUB_ID_PLACEHOLDER\n" + // ConnectionsImpl must fill this per user!
+                          "message-id:" + System.currentTimeMillis() + "\n" +
+                          "destination:" + destination + "\n" +
+                          "\n" +
+                          frame.body + 
+                          "\u0000";
 
-    public String addSubIdtoMsg(String msgFrame, String Topic) {
-        return msgFrame.replace("SUB_ID_PLACEHOLDER", topicToId.get(Topic));
+        // Broadcast to channel
+        connections.send(destination, msgFrame);
     }
 
     private void handleDisconnect(Frame frame) {
