@@ -26,7 +26,7 @@ public abstract class BaseServer<T> implements Server<T> {
         this.protocolFactory = protocolFactory;
         this.encdecFactory = encdecFactory;
 		this.sock = null;
-        // this.connections = new ConnectionsImpl<>();
+        this.connections =(Connections<T>) new ConnectionsImpl();
         IdCounter = 0;
     }
     
@@ -40,6 +40,7 @@ public abstract class BaseServer<T> implements Server<T> {
         this.encdecFactory = encdecFactory;
 		this.sock = null;
         this.connections = connections;
+        IdCounter = 0;
     }
 
     @Override

@@ -1,9 +1,29 @@
 package bgu.spl.net.impl.stomp;
 
+import bgu.spl.net.srv.Server;
+
 public class StompServer {
 
     public static void main(String[] args) {
         // TODO: implement this
         System.out.println("StompServer main not implemented yet");
+
+        // int port = Integer.parseInt(args[0]);
+        // String serverType = args[1];
+
+        int port = 8080;
+        String serverType = "tpc";
+
+        if (serverType.equals("tpc")) {
+            //start a blocking server
+            Server<String> server = Server.threadPerClient(
+                    port,
+                    () -> new StompMessagingProtocolImpl(),
+                    () -> new StompEncoderDecoder());
+            server.serve();
+        } else if (serverType.equals("reactor")) {
+            //start a reactor server
+            
+        }
     }
 }

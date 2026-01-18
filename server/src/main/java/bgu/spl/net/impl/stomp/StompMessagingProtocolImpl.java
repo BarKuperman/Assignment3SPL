@@ -99,8 +99,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<String
             // Send CONNECTED Frame [cite: 66-67]
             String response = "CONNECTED\n" +
                               "version:1.2\n" +
-                              "\n" +
-                              "\u0000";
+                              "\n";
             connections.send(connectionId, response);
         } else {
             sendError(frame, "Login Failed", "Wrong password or username.");
@@ -165,8 +164,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<String
                           "message-id:" + System.currentTimeMillis() + "\n" +
                           "destination:" + destination + "\n" +
                           "\n" +
-                          frame.body + 
-                          "\u0000";
+                          frame.body;
 
         // Broadcast to channel
         connections.send(destination, msgFrame);
@@ -188,8 +186,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<String
         if (receiptId != null) {
             String receiptFrame = "RECEIPT\n" +
                                   "receipt-id:" + receiptId + "\n" +
-                                  "\n" +
-                                  "\u0000";
+                                  "\n";
             connections.send(connectionId, receiptFrame);
         }
     }
@@ -207,8 +204,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<String
                       "The faulty message:\n" + 
                       "-----\n" +
                       causingFrame.command + "\n" +
-                      "-----\n" +
-                      "\u0000";
+                      "-----\n";
                       
         connections.send(connectionId, errorFrame);
     }
