@@ -8,6 +8,15 @@ public class Frame {
     public Map<String, String> headers = new HashMap<>();
     public String body = "";
 
+    public Frame() {
+    }
+
+    public Frame(String command, Map<String, String> headers, String body) {
+        this.command = command;
+        this.headers = headers;
+        this.body = body;
+    }
+
     public static Frame parse(String msg) {
         Frame frame = new Frame();
         String[] lines = msg.split("\n");
@@ -35,5 +44,30 @@ public class Frame {
         // Remove the NULL character at the very end if it exists
         frame.body = bodyBuilder.toString().replace("\u0000", ""); 
         return frame;
+    }
+
+    public void setCommand(String command) {
+        this.command = command;
+    }
+
+    public void setBody(String body) {
+        this.body = body;
+    }
+
+    public void addHeader(String key, String value) {
+        headers.put(key, value);
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(command).append("\n");
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            sb.append(entry.getKey()).append(":").append(entry.getValue()).append("\n");
+        }
+        sb.append("\n");
+        sb.append(body);
+        //sb.append("\u0000");
+        return sb.toString();
     }
 }

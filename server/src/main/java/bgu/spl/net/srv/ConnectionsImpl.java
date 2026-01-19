@@ -2,11 +2,14 @@ package bgu.spl.net.srv;
 
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+
+import bgu.spl.net.impl.frame.Frame;
+
 import java.util.Map;
 
-public class ConnectionsImpl implements Connections<String> {
+public class ConnectionsImpl implements Connections<Frame> {
     
-    private ConcurrentHashMap<Integer, ConnectionHandler<String>> connectionMap;
+    private ConcurrentHashMap<Integer, ConnectionHandler<Frame>> connectionMap;
     private ConcurrentHashMap<String, List<Integer>> channelMap;
     private ConcurrentHashMap<Integer, Map<String, String>> userTopicToIdMap;
 
@@ -17,7 +20,7 @@ public class ConnectionsImpl implements Connections<String> {
     }
 
     @Override
-    public boolean send(int connectionId, String msg) {
+    public boolean send(int connectionId, Frame msg) {
         if (connectionMap.containsKey(connectionId)) {
             connectionMap.get(connectionId).send(msg);
             return true;
@@ -26,18 +29,25 @@ public class ConnectionsImpl implements Connections<String> {
     }
 
     @Override
-    public void send(String channel, String msg) {
+    public void send(String channel, Frame msg) {
 
-        if (msg instanceof String && msg != null) {
-            String messageStr = (String) msg;
-            if (channelMap.containsKey(channel)) {
-                List<Integer> connectionIds = channelMap.get(channel);
-                for (Integer id : connectionIds) {
-                    send(id, messageStr.replace("SUB_ID_PLACEHOLDER", userTopicToIdMap.get(id).get(channel)));
-                }
-            }
+        // if (msg instanceof String && msg != null) {
+        // String messageStr = (String) msg;
+        // if (channelMap.containsKey(channel)) {
+        // List<Integer> connectionIds = channelMap.get(channel);
+        // for (Integer id : connectionIds) {
+        // send(id, messageStr.replace("SUB_ID_PLACEHOLDER",
+        // userTopicToIdMap.get(id).get(channel)));
+        // }
+        // }
+        // }
+        List<Integer> connectionIds = channelMap.get(channel);
+
+        for (Integer id : connectionIds) {
+            Frame message = msg;
+            message.addHeader("subscription", userTopicToIdMap.get(id).get(channel));
+            send(id, message);
         }
-
     }
 
     public void subscribe(int connectionId, String channel) {
@@ -55,7 +65,7 @@ public class ConnectionsImpl implements Connections<String> {
     }
 
     @Override
-    public boolean connect(int connectionId, ConnectionHandler<String> handler) {
+    public boolean connect(int connectionId, ConnectionHandler<Frame> handler) {
         // TODO: Maybe check for existing connectionId and add error
         connectionMap.put(connectionId, handler);
         return true;

@@ -1,5 +1,6 @@
 package bgu.spl.net.impl.stomp;
 
+import bgu.spl.net.impl.frame.Frame;
 import bgu.spl.net.srv.Server;
 
 public class StompServer {
@@ -16,7 +17,7 @@ public class StompServer {
 
         if (serverType.equals("tpc")) {
             //start a blocking server
-            Server<String> server = Server.threadPerClient(
+            Server<Frame> server = Server.threadPerClient(
                     port,
                     () -> new StompMessagingProtocolImpl(),
                     () -> new StompEncoderDecoder());
