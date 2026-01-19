@@ -62,10 +62,6 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         }
     }
 
-    public String getSubscriptionId(String topic) {
-        return topicToId.get(topic);
-    }
-
     @Override
     public boolean shouldTerminate() {
         return shouldTerminate;
@@ -95,10 +91,6 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
             isLoggedIn = true;
             currentUser = login;
             
-            // Send CONNECTED Frame [cite: 66-67]
-            // String response = "CONNECTED\n" +
-            //                   "version:1.2\n" +
-            //                   "\n";
 
             Frame responseFrame = new Frame();
             responseFrame.setCommand("CONNECTED");
@@ -113,18 +105,16 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
 
     private void handleSubscribe(Frame frame) {
         String destination = frame.headers.get("destination");
-        String subId = frame.headers.get("id"); // Client-generated ID [cite: 147]
+        String subId = frame.headers.get("id");
 
         if (destination == null || subId == null) {
             sendError(frame, "Malformed Frame", "Missing destination or id header.");
             return;
         }
 
-        // 1. Save locally to track ID -> Topic mapping
         idToTopic.put(subId, destination);
         topicToId.put(destination,subId);
 
-        // 2. Register in Connections (You must have added this method!)
         connections.subscribe(connectionId, destination);
         connections.giveUserTopicToIdMap(connectionId, topicToId);
     }
@@ -140,7 +130,6 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         String destination = idToTopic.remove(subId);
         topicToId.remove(destination);
 
-        // Unsubscribe in Connections
         connections.unsubscribe(destination, connectionId);
 
     }
@@ -161,14 +150,6 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
             return;
         }
         
-        // Construct the MESSAGE frame to broadcast [cite: 89-93]
-        // Note: You need a unique message-id. Use a static counter or UUID.
-        // String msgFrame = "MESSAGE\n" +
-        //                   "subscription:SUB_ID_PLACEHOLDER\n" + // ConnectionsImpl must fill this per user!
-        //                   "message-id:" + System.currentTimeMillis() + "\n" +
-        //                   "destination:" + destination + "\n" +
-        //                   "\n" +
-        //                   frame.body;
         Frame responsFrame = new Frame();
         responsFrame.setCommand("MESSAGE");
         responsFrame.addHeader("message-id", String.valueOf(System.currentTimeMillis()));
@@ -192,9 +173,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
     private void handleReceipt(Frame frame) {
         String receiptId = frame.headers.get("receipt");
         if (receiptId != null) {
-            // String receiptFrame = "RECEIPT\n" +
-            //                       "receipt-id:" + receiptId + "\n" +
-            //                       "\n";
+
             Frame receiptFrame = new Frame();
             receiptFrame.setCommand("RECEIPT");
             receiptFrame.setBody("");
@@ -204,20 +183,12 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
     }
 
     private void sendError(Frame causingFrame, String messageHeader, String descriptionBody) {
-        // String errorFrame = "ERROR\n" +
-        //                     "message:" + messageHeader + "\n";
+
         Frame errorFrame = new Frame();
         if (causingFrame.headers.containsKey("receipt")) {
-            // errorFrame += "receipt-id:" + causingFrame.headers.get("receipt") + "\n";
             errorFrame.addHeader("receipt-id", causingFrame.headers.get("receipt"));
         }
 
-        // errorFrame += "\n" +
-        //               descriptionBody + "\n" +
-        //               "The faulty message:\n" + 
-        //               "-----\n" +
-        //               causingFrame.command + "\n" +
-        //               "-----\n";
         errorFrame.setCommand("ERROR");
         errorFrame.addHeader("message", messageHeader);
         errorFrame.setBody("The Message:\n-----\n" + causingFrame.toString() + "\n-----\n" + descriptionBody);

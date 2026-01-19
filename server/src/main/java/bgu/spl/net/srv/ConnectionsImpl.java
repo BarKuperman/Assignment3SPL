@@ -74,6 +74,7 @@ public class ConnectionsImpl implements Connections<Frame> {
     @Override
     public void disconnect(int connectionId) {
         connectionMap.remove(connectionId);
+        userTopicToIdMap.remove(connectionId);
     }
 
     public void giveUserTopicToIdMap(int connectionId, Map<String, String> map) {
