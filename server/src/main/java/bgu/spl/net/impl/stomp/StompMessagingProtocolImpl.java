@@ -5,7 +5,7 @@ import bgu.spl.net.srv.Connections;
 import bgu.spl.net.srv.ConnectionsImpl;
 
 import java.util.Map;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import bgu.spl.net.impl.frame.Frame;
 
 public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame> {
@@ -17,8 +17,8 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
     private String currentUser = null; // Store username after login
     
     // Map Subscription ID -> Topic Name (Needed for Unsubscribe)
-    private Map<String, String> idToTopic = new HashMap<>(); 
-    private Map<String, String> topicToId = new HashMap<>(); 
+    private Map<String, String> idToTopic = new ConcurrentHashMap<>(); 
+    private Map<String, String> topicToId = new ConcurrentHashMap<>(); 
 
     @Override
     public void start(int connectionId, Connections<Frame> connections) {

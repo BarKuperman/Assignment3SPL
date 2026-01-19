@@ -13,7 +13,7 @@ public class StompServer {
         // String serverType = args[1];
 
         int port = 8080;
-        String serverType = "tpc";
+        String serverType = "reactor";
 
         if (serverType.equals("tpc")) {
             //start a blocking server
@@ -24,7 +24,12 @@ public class StompServer {
             server.serve();
         } else if (serverType.equals("reactor")) {
             //start a reactor server
-            
+            Server<Frame> server = Server.reactor(
+                    3,
+                    port,
+                    () -> new StompMessagingProtocolImpl(),
+                    () -> new StompEncoderDecoder());
+            server.serve();
         }
     }
 }

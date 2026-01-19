@@ -1,11 +1,11 @@
 package bgu.spl.net.srv;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import bgu.spl.net.impl.frame.Frame;
 
-import java.util.Map;
 
 public class ConnectionsImpl implements Connections<Frame> {
     
@@ -31,16 +31,6 @@ public class ConnectionsImpl implements Connections<Frame> {
     @Override
     public void send(String channel, Frame msg) {
 
-        // if (msg instanceof String && msg != null) {
-        // String messageStr = (String) msg;
-        // if (channelMap.containsKey(channel)) {
-        // List<Integer> connectionIds = channelMap.get(channel);
-        // for (Integer id : connectionIds) {
-        // send(id, messageStr.replace("SUB_ID_PLACEHOLDER",
-        // userTopicToIdMap.get(id).get(channel)));
-        // }
-        // }
-        // }
         List<Integer> connectionIds = channelMap.get(channel);
 
         for (Integer id : connectionIds) {
