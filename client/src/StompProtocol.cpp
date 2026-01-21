@@ -150,6 +150,8 @@ std::string StompProtocol::buildSend(const std::vector<std::string>& args) {
 
 std::string StompProtocol::buildSummary(const std::vector<std::string> &args)
 {
+    std::lock_guard<std::mutex> lock(protocolMutex); //lock gamesEvents during summary generation
+
     std::string summaryString = "";
     const names_and_events &game = gamesEvents[args[0]];
     std::string reportingUser = args[1];
@@ -240,14 +242,19 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
         std::string body = decodedFrame.body;
         Event event(body);
         std::string topic = decodedFrame.headers["destination"].substr(1);
-        if(gamesEvents.find(topic) == gamesEvents.end()) {
-            gamesEvents[topic] = names_and_events{event.get_team_a_name(), event.get_team_b_name(), std::vector<Event>()};
+
+        {
+            std::lock_guard<std::mutex> lock(protocolMutex); // lock gamesEvents during update
+
+            if (gamesEvents.find(topic) == gamesEvents.end())
+            {
+                gamesEvents[topic] = names_and_events{event.get_team_a_name(), event.get_team_b_name(), std::vector<Event>()};
+            }
+
+            gamesEvents[topic].team_a_name = event.get_team_a_name();
+            gamesEvents[topic].team_b_name = event.get_team_b_name();
+            gamesEvents[topic].events.push_back(event);
         }
-        //if(event.get_user() != currentUser) // doesn't work because current user isn't updated in processServerFrame
-        
-        gamesEvents[topic].team_a_name = event.get_team_a_name();
-        gamesEvents[topic].team_b_name = event.get_team_b_name();
-        gamesEvents[topic].events.push_back(event);
         std::cout << "New message received:\n" << body << "on channel " << topic << std::endl;
     }
 

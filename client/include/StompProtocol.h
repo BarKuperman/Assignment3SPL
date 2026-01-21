@@ -4,6 +4,7 @@
 #include <map>
 #include "../include/ConnectionHandler.h"
 #include "../include/event.h"
+#include <mutex>
 
 
 struct ServerFrame {
@@ -12,7 +13,6 @@ struct ServerFrame {
     std::string body;
 };
 
-// TODO: Handles the conversion from User Input -> STOMP Frame String
 class StompProtocol {
 private:
     int subscriptionIdCounter;
@@ -21,14 +21,14 @@ private:
     std::string currentUser; 
     int disconnectId = -1;
     
-    // Key: Topic Name (e.g., "sci-fi") -> Value: Subscription ID (e.g., 78)
     std::map<std::string, int> topicToSubId; 
-    std::map<std::string, names_and_events> gamesEvents; // For tracking receipts
+    std::map<std::string, names_and_events> gamesEvents; 
+
+    std::mutex protocolMutex;
 
 public:
     StompProtocol();
     
-    // Returns the raw string to send, or "" if input is invalid
     std::string processInput(const std::string& line);
 
     bool processServerFrame(const std::string& frameStr);
