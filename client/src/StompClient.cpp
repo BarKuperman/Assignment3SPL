@@ -34,29 +34,46 @@ void closeConnection(ConnectionHandler* connectionHandler) {
 	std::cout << "Connection closed." << std::endl;
 }
 
+// void readTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
+//     while (!shouldTerminate) {
+//         std::string answer;
+        
+//         // Blocking read from socket
+//         if (!connectionHandler->getFrameAscii(answer, '\0')) {
+//             std::cout << "Disconnected from server." << std::endl;
+//             loggedIn = false;
+//             shouldTerminate = true;
+//             closeConnection(connectionHandler);
+//             break;
+//         }
+
+
+//         // Process the frame
+//         bool res = protocol->processServerFrame(answer);
+		
+// 		if(!res) {
+// 			loggedIn = false;
+// 			// shouldTerminate = true;
+// 			// closeConnection(connectionHandler);
+// 			break;
+// 		}
+//     }
+// }
+
 void readTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
-    while (!shouldTerminate) {
+    while (true) {
         std::string answer;
         
-        // Blocking read from socket
+        // If getFrameAscii returns false, it means Server disconnected (EOF)
         if (!connectionHandler->getFrameAscii(answer, '\0')) {
             std::cout << "Disconnected from server." << std::endl;
-            loggedIn = false;
-            shouldTerminate = true;
-            closeConnection(connectionHandler);
-            break;
+            break; // Just break. Main thread will handle the rest.
         }
 
-
-        // Process the frame
-        bool res = protocol->processServerFrame(answer);
-		
-		if(!res) {
-			loggedIn = false;
-			shouldTerminate = true;
-			closeConnection(connectionHandler);
-			break;
-		}
+        // If processServerFrame returns false (Receipt received), we stop.
+        if (!protocol->processServerFrame(answer)) {
+            break; 
+        }
     }
 }
 
@@ -175,14 +192,38 @@ int main(int argc, char *argv[])
 		}
 		else if (command == "logout")
 		{
+
+			// 1. Send DISCONNECT
 			std::string frame = protocol.processInput(line);
-			if (!frame.empty()){
-				if (!connectionHandler->sendBytes(frame.c_str(), frame.length())){
-					std::cout << "Error: Could not send logout request." << std::endl;
-					closeConnection(connectionHandler);
-				}
-				
+			if (!frame.empty())
+			{
+				connectionHandler->sendBytes(frame.c_str(), frame.length());
 			}
+
+			// 2. Wait for Thread to Finish
+			// The readTask will stop automatically when it receives the RECEIPT
+			if (socketThread != nullptr && socketThread->joinable())
+			{
+				socketThread->join();
+			}
+
+			// 3. Delete Objects
+			if (socketThread != nullptr)
+			{
+				delete socketThread;
+				socketThread = nullptr;
+			}
+			if (connectionHandler != nullptr)
+			{
+				delete connectionHandler; // This closes the socket
+				connectionHandler = nullptr;
+			}
+
+			// 4. RESET PROTOCOL FOR NEXT USER
+			protocol.clear();
+
+			loggedIn = false;
+			std::cout << "Logged out." << std::endl;
 		}
 		else if (command == "report")
 		{

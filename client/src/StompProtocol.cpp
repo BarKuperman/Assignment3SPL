@@ -205,7 +205,7 @@ std::string StompProtocol::buildSummary(const std::vector<std::string> &args)
 // 5. LOGOUT -> DISCONNECT
 std::string StompProtocol::buildDisconnect() {
     int receipt = receiptIdCounter++;
-    
+    disconnectId = receipt;
     // Save this receipt ID somewhere if you want to wait for it in the main loop
     
     return "DISCONNECT\n"
@@ -225,9 +225,15 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
     else if (command == "RECEIPT") {
         std::string receiptId = decodedFrame.headers["receipt-id"];
         std::cout << "Received receipt for ID: " << receiptId << std::endl;
+
+        if (disconnectId != -1 && std::stoi(receiptId) == disconnectId) {
+            std::cout << "Logout receipt received. Disconnecting..." << std::endl;
+            disconnectId = -1; // Reset
+            return false; // STOP readTask loop (Graceful disconnect)
+        }
     } 
     else if (command == "ERROR") {
-        // TODO: Handle error appropriately
+        std::cout << "Error from server: " << frame << std::endl;
         return false; 
     }
     else if( command == "MESSAGE") {
@@ -246,4 +252,13 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
     }
 
     return true; // Continue connection
+}
+
+void StompProtocol::clear() {
+    currentUser = "";
+    topicToSubId.clear();
+    gamesEvents.clear();
+    receiptIdCounter = 0;
+    subscriptionIdCounter = 0;
+    disconnectId = -1;
 }

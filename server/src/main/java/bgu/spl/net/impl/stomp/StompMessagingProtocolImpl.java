@@ -172,10 +172,10 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         //handleReceipt(frame);
         
         // Terminate
-        shouldTerminate = true;
-        isLoggedIn = false;
-        
         connections.disconnect(connectionId);
+        isLoggedIn = false;
+
+        shouldTerminate = true;
     }
 
     private void handleReceipt(Frame frame) {

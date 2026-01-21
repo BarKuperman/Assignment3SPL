@@ -19,6 +19,7 @@ private:
     int receiptIdCounter;
 
     std::string currentUser; 
+    int disconnectId = -1;
     
     // Key: Topic Name (e.g., "sci-fi") -> Value: Subscription ID (e.g., 78)
     std::map<std::string, int> topicToSubId; 
@@ -31,6 +32,8 @@ public:
     std::string processInput(const std::string& line);
 
     bool processServerFrame(const std::string& frameStr);
+
+    void clear();
 
 private:
     // Helper builders
