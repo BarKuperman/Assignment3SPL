@@ -46,15 +46,19 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
             switch (frame.command) {
                 case "SUBSCRIBE":
                     handleSubscribe(frame);
+                    handleReceipt(frame);
                     break;
                 case "UNSUBSCRIBE":
                     handleUnsubscribe(frame);
+                    handleReceipt(frame);
                     break;
                 case "SEND":
                     handleSend(frame);
+                    handleReceipt(frame);
                     break;
                 case "DISCONNECT":
                     handleDisconnect(frame);
+                    handleReceipt(frame);
                     break;
                 default:
                     sendError(frame, "Unknown Command", "The command " + frame.command + " is not recognized.");
@@ -85,12 +89,16 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         
         // boolean success = Database.getInstance().validate(login, passcode);
         boolean success = true; // Mocking success for now
-
+        if(connections.isUserConnected(login)){
+            sendError(frame, "User already logged in", "This user is already logged in from another connection.");
+            shouldTerminate = true;
+            return;
+        }
         if (success) {
             // Check if user is already logged in elsewhere if required
             isLoggedIn = true;
             currentUser = login;
-            
+            connections.addUserToIdMap(login, connectionId);
 
             Frame responseFrame = new Frame();
             responseFrame.setCommand("CONNECTED");
@@ -98,7 +106,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
             responseFrame.addHeader("version", "1.2");
             connections.send(connectionId, responseFrame);
         } else {
-            sendError(frame, "Login Failed", "Wrong password or username.");
+            sendError(frame, "Wrong password", "Login failed: Wrong password");
             shouldTerminate = true;
         }
     }
@@ -161,13 +169,13 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
 
     private void handleDisconnect(Frame frame) {
         // Send Receipt first (Required for graceful shutdown [cite: 165])
-        handleReceipt(frame);
+        //handleReceipt(frame);
         
         // Terminate
         shouldTerminate = true;
         isLoggedIn = false;
         
-        // Connections.disconnect() is usually called by the Server loop when this returns true
+        connections.disconnect(connectionId);
     }
 
     private void handleReceipt(Frame frame) {

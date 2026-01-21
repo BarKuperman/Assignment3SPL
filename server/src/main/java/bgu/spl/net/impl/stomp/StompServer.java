@@ -9,11 +9,10 @@ public class StompServer {
         // TODO: implement this
         System.out.println("StompServer main not implemented yet");
 
-        // int port = Integer.parseInt(args[0]);
-        // String serverType = args[1];
+        int port = Integer.parseInt(args[0]);
+        String serverType = args[1];
 
-        int port = 8080;
-        String serverType = "reactor";
+        System.out.println("Starting STOMP server on port " + port + " with server type " + serverType);
 
         if (serverType.equals("tpc")) {
             //start a blocking server

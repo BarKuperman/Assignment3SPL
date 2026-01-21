@@ -30,7 +30,7 @@ public:
     // Returns the raw string to send, or "" if input is invalid
     std::string processInput(const std::string& line);
 
-    ServerFrame parseServerFrame(const std::string& frameStr);
+    bool processServerFrame(const std::string& frameStr);
 
 private:
     // Helper builders

@@ -2,9 +2,9 @@
 #include <iostream>
 #include <sstream>
 #include <fstream>
+#include "../include/StompEncoderDecoder.h"
 
-
-StompProtocol::StompProtocol() : subscriptionIdCounter(0), receiptIdCounter(0), topicToSubId(), gamesEvents() {}
+StompProtocol::StompProtocol() : subscriptionIdCounter(0), receiptIdCounter(0), topicToSubId(), gamesEvents(), currentUser("") {}
 
 std::string StompProtocol::processInput(const std::string& line) {
     std::stringstream ss(line);
@@ -37,7 +37,7 @@ std::string StompProtocol::processInput(const std::string& line) {
     }
     else if (command == "summary") {
         std::string summary = buildSummary(args);
-        std::ofstream outFile("summary.txt");
+        std::ofstream outFile(args[2]+".txt");
         if (outFile.is_open()) {
             outFile << summary;
             outFile.close();
@@ -110,14 +110,18 @@ std::string StompProtocol::buildUnsubscribe(const std::vector<std::string>& args
 std::string StompProtocol::buildSend(const std::vector<std::string>& args) {
     if (args.size() < 1) return "";
     std::string file = args[0];
-    names_and_events event = parseEventsFile(file); 
+    names_and_events event = parseEventsFile(file, currentUser); 
     std::string topic = event.team_a_name + "_" + event.team_b_name;
-    if(gamesEvents.find(topic) == gamesEvents.end()) {
-        gamesEvents[topic] = names_and_events{event.team_a_name, event.team_b_name, std::vector<Event>()};
-    }
+    // if(gamesEvents.find(topic) == gamesEvents.end()) {
+    //     gamesEvents[topic] = names_and_events{event.team_a_name, event.team_b_name, event.events};
+    // }
+    // else{
+    //     gamesEvents[topic].events.insert(gamesEvents[topic].events.end(),
+    //                                     event.events.begin(), event.events.end());
+    // }
     std::string returnedString="";
     for (const Event& e : event.events) {
-        gamesEvents[topic].events.push_back(e);
+        //gamesEvents[topic].events.push_back(e);
         returnedString += "SEND\n"
                           "destination:/" + topic + "\n"+"\n"+
                            "user: " + currentUser + "\n"
@@ -127,15 +131,15 @@ std::string StompProtocol::buildSend(const std::vector<std::string>& args) {
                             "time: " + std::to_string(e.get_time()) + "\n"
                             "general game updates:"+"\n";
         for (const auto& update : e.get_game_updates()) {
-            returnedString += "  " + update.first + ": " + update.second + "\n";
+            returnedString += "    " + update.first + ": " + update.second + "\n";
         }
         returnedString += "team a updates:\n";
         for (const auto& update : e.get_team_a_updates()) {
-            returnedString += "  " + update.first + ": " + update.second + "\n";
+            returnedString += "    " + update.first + ": " + update.second + "\n";
         }      
         returnedString += "team b updates:\n";
         for (const auto& update : e.get_team_b_updates()) {
-            returnedString += "  " + update.first + ": " + update.second + "\n";     
+            returnedString += "    " + update.first + ": " + update.second + "\n";     
         }  
         returnedString += "description:\n";
         returnedString += e.get_discription() + "\n";
@@ -148,15 +152,20 @@ std::string StompProtocol::buildSummary(const std::vector<std::string> &args)
 {
     std::string summaryString = "";
     const names_and_events &game = gamesEvents[args[0]];
+    std::string reportingUser = args[1];
     summaryString += game.team_a_name + " vs " + game.team_b_name + "\n";
-
+    std::cout << "Generating summary for " << game.team_a_name << " vs " << game.team_b_name << " for user " << reportingUser << std::endl;
     std::map<std::string, std::string> genStats;
     std::map<std::string, std::string> aStats;
     std::map<std::string, std::string> bStats;
 
     std::string gameReports = "Game event Reports:\n";
+    std::vector<Event> events = game.events;
+    std::sort(events.begin(), events.end(), [](const Event &a, const Event &b) {
+        if(a.get_game_updates().find("before halftime")==a.get_game_updates().end() ||
+           b.get_game_updates().find("before halftime")==b.get_game_updates().end())
+            return a.get_time() < b.get_time();
 
-    std::sort(game.events.begin(), game.events.end(), [](const Event &a, const Event &b) {
         if(a.get_game_updates().at("before halftime") == "true"&& b.get_game_updates().at("before halftime") == "false")
             return true;
         if(a.get_game_updates().at("before halftime") == "false"&& b.get_game_updates().at("before halftime") == "true")
@@ -164,8 +173,10 @@ std::string StompProtocol::buildSummary(const std::vector<std::string> &args)
         return a.get_time() < b.get_time();
     });
 
-    for (const Event &e : game.events)
+    for (const Event &e : events)
     {
+        if(e.get_user() != reportingUser)
+            continue;
         genStats.insert(e.get_game_updates().begin(), e.get_game_updates().end());
         aStats.insert(e.get_team_a_updates().begin(), e.get_team_a_updates().end());
         bStats.insert(e.get_team_b_updates().begin(), e.get_team_b_updates().end());  
@@ -201,4 +212,38 @@ std::string StompProtocol::buildDisconnect() {
            "receipt:" + std::to_string(receipt) + "\n"
            "\n" +
            '\0';
+}
+
+bool StompProtocol::processServerFrame(const std::string& frame) {
+    Frame decodedFrame = StompEncoderDecoder::decode(frame);
+    std::string command = decodedFrame.command;
+
+    if (command == "CONNECTED") {
+        std::cout << "Connected to server successfully." << std::endl;
+        return true;
+    } 
+    else if (command == "RECEIPT") {
+        std::string receiptId = decodedFrame.headers["receipt-id"];
+        std::cout << "Received receipt for ID: " << receiptId << std::endl;
+    } 
+    else if (command == "ERROR") {
+        // TODO: Handle error appropriately
+        return false; 
+    }
+    else if( command == "MESSAGE") {
+        std::string body = decodedFrame.body;
+        Event event(body);
+        std::string topic = decodedFrame.headers["destination"].substr(1);
+        if(gamesEvents.find(topic) == gamesEvents.end()) {
+            gamesEvents[topic] = names_and_events{event.get_team_a_name(), event.get_team_b_name(), std::vector<Event>()};
+        }
+        //if(event.get_user() != currentUser) // doesn't work because current user isn't updated in processServerFrame
+        
+        gamesEvents[topic].team_a_name = event.get_team_a_name();
+        gamesEvents[topic].team_b_name = event.get_team_b_name();
+        gamesEvents[topic].events.push_back(event);
+        std::cout << "New message received:\n" << body << "on channel " << topic << std::endl;
+    }
+
+    return true; // Continue connection
 }
