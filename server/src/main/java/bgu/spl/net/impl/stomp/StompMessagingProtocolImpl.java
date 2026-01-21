@@ -58,7 +58,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
                     break;
                 case "DISCONNECT":
                     handleDisconnect(frame);
-                    handleReceipt(frame);
+                    //handleReceipt(frame);// handled inside handleDisconnect
                     break;
                 default:
                     sendError(frame, "Unknown Command", "The command " + frame.command + " is not recognized.");
@@ -169,7 +169,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
 
     private void handleDisconnect(Frame frame) {
         // Send Receipt first (Required for graceful shutdown [cite: 165])
-        //handleReceipt(frame);
+        handleReceipt(frame);
         
         // Terminate
         connections.disconnect(connectionId);
