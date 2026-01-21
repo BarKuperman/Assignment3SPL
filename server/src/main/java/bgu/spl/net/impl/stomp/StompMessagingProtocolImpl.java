@@ -6,6 +6,9 @@ import bgu.spl.net.srv.ConnectionsImpl;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import bgu.spl.net.impl.data.Database;
+import bgu.spl.net.impl.data.LoginStatus;
 import bgu.spl.net.impl.frame.Frame;
 
 public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame> {
@@ -15,8 +18,8 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
     private boolean shouldTerminate = false;
     private boolean isLoggedIn = false;
     private String currentUser = null; // Store username after login
+    private Database database = Database.getInstance();
     
-    // Map Subscription ID -> Topic Name (Needed for Unsubscribe)
     private Map<String, String> idToTopic = new ConcurrentHashMap<>(); 
     private Map<String, String> topicToId = new ConcurrentHashMap<>(); 
 
@@ -30,18 +33,14 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
     @Override
     public void process(Frame frame) {
 
-        // 1. HANDLE CONNECT (The only command allowed before login)
         if (frame.command.equals("CONNECT")) {
             handleConnect(frame);
         } 
         
-        // 2. FILTER: Enforce Login for all other commands
         else if (!isLoggedIn) {
             sendError(frame, "User not logged in", "You must CONNECT first.");
             shouldTerminate = true; // Close connection as per spec
         } 
-        
-        // 3. HANDLE AUTHENTICATED COMMANDS
         else {
             switch (frame.command) {
                 case "SUBSCRIBE":
@@ -78,24 +77,24 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         String passcode = frame.headers.get("passcode");
         String acceptVersion = frame.headers.get("accept-version");
 
-        // Validate Headers [cite: 53-56]
         if (login == null || passcode == null) {
             sendError(frame, "Malformed Frame", "Missing login or passcode header.");
             shouldTerminate = true;
             return;
         }
 
-        // TODO: Validate against your Database (User/Password check)
-        
-        // boolean success = Database.getInstance().validate(login, passcode);
-        boolean success = true; // Mocking success for now
-        if(connections.isUserConnected(login)){
-            sendError(frame, "User already logged in", "This user is already logged in from another connection.");
+        LoginStatus status = database.login(connectionId, login, passcode);
+        if(status == LoginStatus.CLIENT_ALREADY_CONNECTED){
+            sendError(frame, "The client is already logged in, log out before trying again", "This user is already logged in from another connection.");
             shouldTerminate = true;
             return;
         }
-        if (success) {
-            // Check if user is already logged in elsewhere if required
+        if (status == LoginStatus.WRONG_PASSWORD) {
+            sendError(frame, "Wrong password", "Login failed: Wrong password");
+            shouldTerminate = true;
+            return;
+        }
+        if (status == LoginStatus.ADDED_NEW_USER || status == LoginStatus.LOGGED_IN_SUCCESSFULLY) {
             isLoggedIn = true;
             currentUser = login;
             connections.addUserToIdMap(login, connectionId);
@@ -105,9 +104,6 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
             responseFrame.setBody("");
             responseFrame.addHeader("version", "1.2");
             connections.send(connectionId, responseFrame);
-        } else {
-            sendError(frame, "Wrong password", "Login failed: Wrong password");
-            shouldTerminate = true;
         }
     }
 
@@ -126,6 +122,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         connections.subscribe(connectionId, destination);
         connections.giveUserTopicToIdMap(connectionId, topicToId);
     }
+    
 
     private void handleUnsubscribe(Frame frame) {
         String subId = frame.headers.get("id");
@@ -144,19 +141,23 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
 
     private void handleSend(Frame frame) {
         String destination = frame.headers.get("destination");
+        String fileLocation = frame.headers.get("file location");
 
         if (destination == null) {
             sendError(frame, "Malformed Frame", "No destination header.");
             return;
         }
-        
-        // Verify user is subscribed to topic (Assignment requirement [cite: 140])
-        // boolean isSubscribed = activeSubscriptions.containsValue(destination);
-        // if (!isSubscribed) { sendError(...); return; }
+        if (fileLocation == null) {
+            sendError(frame, "Malformed Frame", "No file location header.");
+            return;
+        }
         if(!topicToId.containsKey(destination)){
             sendError(frame, "Channel not found", "User not subscribed to channel.");
             return;
         }
+
+        database.trackFileUpload(currentUser, fileLocation, destination);
+        
         
         Frame responsFrame = new Frame();
         responsFrame.setCommand("MESSAGE");
@@ -168,13 +169,11 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
     }
 
     private void handleDisconnect(Frame frame) {
-        // Send Receipt first (Required for graceful shutdown [cite: 165])
-        handleReceipt(frame);
         
-        // Terminate
+        handleReceipt(frame);
+        database.logout(connectionId);
         connections.disconnect(connectionId);
         isLoggedIn = false;
-
         shouldTerminate = true;
     }
 

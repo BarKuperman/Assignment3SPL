@@ -26,7 +26,7 @@ public abstract class BaseServer<T> implements Server<T> {
         this.protocolFactory = protocolFactory;
         this.encdecFactory = encdecFactory;
 		this.sock = null;
-        this.connections =(Connections<T>) new ConnectionsImpl();
+        this.connections = (Connections<T>) new ConnectionsImpl();
         IdCounter = 0;
     }
     
@@ -49,7 +49,7 @@ public abstract class BaseServer<T> implements Server<T> {
         try (ServerSocket serverSock = new ServerSocket(port)) {
 			System.out.println("Server started");
 
-            this.sock = serverSock; //just to be able to close
+            this.sock = serverSock;
 
             while (!Thread.currentThread().isInterrupted()) {
 

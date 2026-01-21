@@ -18,9 +18,6 @@ std::string StompProtocol::processInput(const std::string& line) {
     }
 
     if (command == "login") {
-        // Handled in main.cpp typically, or here if you pass host/port back
-        // For this logic, we assume main handles the TCP connect, 
-        // and we just build the string.
         return buildConnect(args);
     } 
     else if (command == "join") {
@@ -45,59 +42,52 @@ std::string StompProtocol::processInput(const std::string& line) {
         return summary;
     }
     
-    return ""; // Unknown command
+    return ""; 
 }
 
-// 1. LOGIN -> CONNECT
 std::string StompProtocol::buildConnect(const std::vector<std::string>& args) {
-    // args[0] = host:port, args[1] = username, args[2] = password
     if (args.size() < 3) return ""; 
 
-    std::string hostport = args[0]; // You might parse the "1.1.1.1" part if strict
+    std::string hostport = args[0]; 
     currentUser = args[1];
     std::string pass = args[2];
     
     std::string host = hostport.substr(0, hostport.find(":"));
-	//short port = std::stoi(hostport.substr(hostport.find(":") + 1));
 
     return "CONNECT\n"
            "accept-version:1.2\n"
-           "host:+" + host + "\n" // This is usually constant or dynamic
+           "host:+" + host + "\n" 
            "login:" + currentUser + "\n"
            "passcode:" + pass + "\n"
            "\n" + 
-           '\0'; // CRITICAL: Null character
+           '\0'; 
 }
 
-// 2. JOIN -> SUBSCRIBE
 std::string StompProtocol::buildSubscribe(const std::vector<std::string>& args) {
     if (args.empty()) return "";
     std::string topic = args[0];
 
-    // Generate ID and Save Map
     int id = subscriptionIdCounter++;
     topicToSubId[topic] = id;
 
     return "SUBSCRIBE\n"
            "destination:/" + topic + "\n"
            "id:" + std::to_string(id) + "\n"
-           "receipt:" + std::to_string(receiptIdCounter++) + "\n" // Optional but good practice
+           "receipt:" + std::to_string(receiptIdCounter++) + "\n" 
            "\n" + 
            '\0';
 }
 
-// 3. EXIT -> UNSUBSCRIBE
 std::string StompProtocol::buildUnsubscribe(const std::vector<std::string>& args) {
     if (args.empty()) return "";
     std::string topic = args[0];
 
-    // Look up the ID
     if (topicToSubId.find(topic) == topicToSubId.end()) {
         std::cout << "Error: You are not subscribed to " << topic << std::endl;
         return "";
     }
     int id = topicToSubId[topic];
-    topicToSubId.erase(topic); // Clean up map
+    topicToSubId.erase(topic); 
 
     return "UNSUBSCRIBE\n"
            "id:" + std::to_string(id) + "\n"
@@ -106,24 +96,17 @@ std::string StompProtocol::buildUnsubscribe(const std::vector<std::string>& args
            '\0';
 }
 
-// 4. ADD -> SEND
 std::string StompProtocol::buildSend(const std::vector<std::string>& args) {
     if (args.size() < 1) return "";
     std::string file = args[0];
     names_and_events event = parseEventsFile(file, currentUser); 
     std::string topic = event.team_a_name + "_" + event.team_b_name;
-    // if(gamesEvents.find(topic) == gamesEvents.end()) {
-    //     gamesEvents[topic] = names_and_events{event.team_a_name, event.team_b_name, event.events};
-    // }
-    // else{
-    //     gamesEvents[topic].events.insert(gamesEvents[topic].events.end(),
-    //                                     event.events.begin(), event.events.end());
-    // }
+    
     std::string returnedString="";
     for (const Event& e : event.events) {
-        //gamesEvents[topic].events.push_back(e);
         returnedString += "SEND\n"
-                          "destination:/" + topic + "\n"+"\n"+
+                          "destination:/" + topic + "\n"
+                          "file location:"+file+"\n"+ "\n"+
                            "user: " + currentUser + "\n"
                            "team a: " + event.team_a_name + "\n"
                             "team b: " + event.team_b_name + "\n"
@@ -204,12 +187,9 @@ std::string StompProtocol::buildSummary(const std::vector<std::string> &args)
     return summaryString;
 }
 
-// 5. LOGOUT -> DISCONNECT
 std::string StompProtocol::buildDisconnect() {
     int receipt = receiptIdCounter++;
-    disconnectId = receipt;
-    // Save this receipt ID somewhere if you want to wait for it in the main loop
-    
+    disconnectId = receipt;    
     return "DISCONNECT\n"
            "receipt:" + std::to_string(receipt) + "\n"
            "\n" +
@@ -230,9 +210,8 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
 
         if (disconnectId != -1 && std::stoi(receiptId) == disconnectId) {
             std::cout << "Logout receipt received. Disconnecting..." << std::endl;
-            disconnectId = -1; // Reset
-            return false; // STOP readTask loop (Graceful disconnect)
-        }
+            disconnectId = -1; 
+            return false; 
     } 
     else if (command == "ERROR") {
         std::cout << "Error from server: " << frame << std::endl;
@@ -258,7 +237,7 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
         std::cout << "New message received:\n" << body << "on channel " << topic << std::endl;
     }
 
-    return true; // Continue connection
+    return true; 
 }
 
 void StompProtocol::clear() {

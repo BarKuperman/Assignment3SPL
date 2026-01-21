@@ -10,7 +10,7 @@ public class StompEncoderDecoder implements MessageEncoderDecoder<Frame> {
     public Frame decodeNextByte(byte nextByte) {
         if (nextByte == '\u0000') { // NULL character indicates end of frame
             String frame = sb.toString();
-            sb.setLength(0); // reset the StringBuilder for the next frame
+            sb.setLength(0); 
             Frame frameObj = Frame.parse(frame);
             return frameObj;
         } else {

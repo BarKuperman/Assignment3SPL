@@ -24,9 +24,7 @@ void closeConnection(ConnectionHandler* connectionHandler) {
 	}
 	shouldTerminate = true;
 	connectionHandler->close();
-	// if(socketThread != nullptr) {
-	// 	socketThread->join();
-	// }
+	
 	if(connectionHandler != nullptr)
 		delete connectionHandler;
 	if(socketThread != nullptr)
@@ -34,43 +32,18 @@ void closeConnection(ConnectionHandler* connectionHandler) {
 	std::cout << "Connection closed." << std::endl;
 }
 
-// void readTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
-//     while (!shouldTerminate) {
-//         std::string answer;
-        
-//         // Blocking read from socket
-//         if (!connectionHandler->getFrameAscii(answer, '\0')) {
-//             std::cout << "Disconnected from server." << std::endl;
-//             loggedIn = false;
-//             shouldTerminate = true;
-//             closeConnection(connectionHandler);
-//             break;
-//         }
 
-
-//         // Process the frame
-//         bool res = protocol->processServerFrame(answer);
-		
-// 		if(!res) {
-// 			loggedIn = false;
-// 			// shouldTerminate = true;
-// 			// closeConnection(connectionHandler);
-// 			break;
-// 		}
-//     }
-// }
 
 void readTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
     while (true) {
         std::string answer;
         
-        // If getFrameAscii returns false, it means Server disconnected (EOF)
         if (!connectionHandler->getFrameAscii(answer, '\0')) {
             std::cout << "Disconnected from server." << std::endl;
-            break; // Just break. Main thread will handle the rest.
+            break; 
         }
 
-        // If processServerFrame returns false (Receipt received), we stop.
+        
         if (!protocol->processServerFrame(answer)) {
             break; 
         }
@@ -80,7 +53,6 @@ void readTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
 void readConnectedTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
 	std::string answer;
 	
-	// Blocking read from socket
 	if (!connectionHandler->getFrameAscii(answer, '\0')) {
 		std::cout << "Disconnected from server." << std::endl;
 		loggedIn = false;
@@ -92,7 +64,6 @@ void readConnectedTask(ConnectionHandler* connectionHandler, StompProtocol* prot
 		std::cout << "Login successful" << std::endl;
 		readTask(connectionHandler, protocol);
 	} else {
-		//TODO: process error frame
 		if(frame.command == "ERROR") {
 			std::cout << frame.headers["message"] << std::endl;
 		}else {
@@ -105,7 +76,6 @@ void readConnectedTask(ConnectionHandler* connectionHandler, StompProtocol* prot
 
 int main(int argc, char *argv[])
 {
-	// TODO: implement the STOMP client
 
 	while (!shouldTerminate)
 	{
@@ -114,7 +84,6 @@ int main(int argc, char *argv[])
 		std::cin.getline(buf, bufsize);
 		std::string line(buf);
 
-		// 1. Split input into words
 		std::vector<std::string> words = split(line, ' ');
 
 		std::string command = words[0];
@@ -160,7 +129,6 @@ int main(int argc, char *argv[])
 		}
 		else if (command == "join")
 		{
-			// Process other commands
 			std::string frame = protocol.processInput(line);
 			if (!frame.empty())
 			{
@@ -193,21 +161,17 @@ int main(int argc, char *argv[])
 		else if (command == "logout")
 		{
 
-			// 1. Send DISCONNECT
 			std::string frame = protocol.processInput(line);
 			if (!frame.empty())
 			{
 				connectionHandler->sendBytes(frame.c_str(), frame.length());
 			}
 
-			// 2. Wait for Thread to Finish
-			// The readTask will stop automatically when it receives the RECEIPT
 			if (socketThread != nullptr && socketThread->joinable())
 			{
 				socketThread->join();
 			}
 
-			// 3. Delete Objects
 			if (socketThread != nullptr)
 			{
 				delete socketThread;
@@ -215,11 +179,11 @@ int main(int argc, char *argv[])
 			}
 			if (connectionHandler != nullptr)
 			{
-				delete connectionHandler; // This closes the socket
+				delete connectionHandler; 
 				connectionHandler = nullptr;
 			}
 
-			// 4. RESET PROTOCOL FOR NEXT USER
+			
 			protocol.clear();
 
 			loggedIn = false;
@@ -238,8 +202,7 @@ int main(int argc, char *argv[])
 		
 		else
 		{
-			//std::cout << "FATAL ERROR: Unknown command " << command << std::endl;
-			//closeConnection(connectionHandler);
+			
 			std::cout << "Error: Unknown command, try again " << command << std::endl;
 		}
 	}

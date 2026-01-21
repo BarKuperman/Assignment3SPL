@@ -78,12 +78,16 @@ def execute_sql_command(sql_command: str) -> str:
         conn.commit()
         affected_rows = cursor.rowcount
         conn.close()
-        return f"SUCCESS:{affected_rows}"
-            
+        return f"SUCCESS:{affected_rows}"        
     except sqlite3.Error as e:
         return f"ERROR:{str(e)}"
     except Exception as e:
         return f"ERROR:{str(e)}"
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 
 def execute_sql_query(sql_query: str) -> str:
@@ -101,7 +105,11 @@ def execute_sql_query(sql_query: str) -> str:
         return f"ERROR:{str(e)}"
     except Exception as e:
         return f"ERROR:{str(e)}"
-
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 def handle_client(client_socket: socket.socket, addr):
     print(f"[{SERVER_NAME}] Client connected from {addr}")
@@ -121,10 +129,8 @@ def handle_client(client_socket: socket.socket, addr):
             if upper_msg.startswith("SELECT"):
                 response = execute_sql_query(message)
             else:
-                # INSERT, UPDATE, DELETE
                 response = execute_sql_command(message)
 
-            # Send the actual DB response back to Java
             client_socket.sendall(response.encode('utf-8') + b'\0')
 
 

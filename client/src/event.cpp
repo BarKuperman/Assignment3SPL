@@ -79,7 +79,6 @@ Event::Event(const std::string &frame_body) :
     team_a_name(""), team_b_name(""), name(""), time(0), 
     game_updates(), team_a_updates(), team_b_updates(), description("") ,user("")
 {
-    // Use your existing split function to get lines
     std::vector<std::string> lines = split(frame_body, '\n');
     std::string current_section = "";
 
@@ -88,19 +87,16 @@ Event::Event(const std::string &frame_body) :
 
         if (line.find("user: ") == 0) user = line.substr(6);
 
-        // 1. Handle Metadata Headers
         if (line.find("team a: ") == 0) team_a_name = line.substr(8);
         else if (line.find("team b: ") == 0) team_b_name = line.substr(8);
         else if (line.find("event name: ") == 0) name = line.substr(12);
         else if (line.find("time: ") == 0) time = std::stoi(line.substr(6));
         
-        // 2. Identify Section Headers
         else if (line.find("general game updates:") == 0) current_section = "general";
         else if (line.find("team a updates:") == 0) current_section = "team_a";
         else if (line.find("team b updates:") == 0) current_section = "team_b";
         else if (line.find("description:") == 0) current_section = "description";
         
-        // 3. Parse Section Content (indented lines with colons)
         else if (line.find("    ") == 0) {
             size_t colon = line.find(':');
             if (colon != std::string::npos) {
@@ -112,7 +108,6 @@ Event::Event(const std::string &frame_body) :
                 else if (current_section == "team_b") team_b_updates[key] = value;
             }
         } 
-        // 4. Handle multiline description
         else if (current_section == "description") {
             description += line + "\n";
         }

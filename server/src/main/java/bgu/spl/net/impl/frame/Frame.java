@@ -22,10 +22,10 @@ public class Frame {
         String[] lines = msg.split("\n");
         int i = 0;
         
-        // 1. Read Command
+        // Read Command
         if (i < lines.length) frame.command = lines[i++].trim();
 
-        // 2. Read Headers
+        // Read Headers by splitting ":"
         while (i < lines.length && !lines[i].isEmpty()) {
             String[] parts = lines[i].split(":", 2);
             if (parts.length == 2) {
@@ -34,7 +34,7 @@ public class Frame {
             i++;
         }
         
-        // 3. Read Body (Skip the empty line after headers)
+        // Read Body
         StringBuilder bodyBuilder = new StringBuilder();
         i++; // Skip blank line
         while (i < lines.length) {
@@ -67,7 +67,6 @@ public class Frame {
         }
         sb.append("\n");
         sb.append(body);
-        //sb.append("\u0000");
         return sb.toString();
     }
 }

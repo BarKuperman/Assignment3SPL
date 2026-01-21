@@ -1,12 +1,14 @@
 package bgu.spl.net.impl.stomp;
 
+import javax.xml.crypto.Data;
+
+import bgu.spl.net.impl.data.Database;
 import bgu.spl.net.impl.frame.Frame;
 import bgu.spl.net.srv.Server;
 
 public class StompServer {
 
     public static void main(String[] args) {
-        // TODO: implement this
         System.out.println("StompServer main not implemented yet");
 
         int port = Integer.parseInt(args[0]);
@@ -30,5 +32,7 @@ public class StompServer {
                     () -> new StompEncoderDecoder());
             server.serve();
         }
+        Database database = Database.getInstance();
+        database.printReport();
     }
 }

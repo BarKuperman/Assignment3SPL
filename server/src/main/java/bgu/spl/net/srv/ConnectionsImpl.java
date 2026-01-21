@@ -64,7 +64,6 @@ public class ConnectionsImpl implements Connections<Frame> {
 
     @Override
     public boolean connect(int connectionId, ConnectionHandler<Frame> handler) {
-        // TODO: Maybe check for existing connectionId and add error
         connectionMap.put(connectionId, handler);
         System.out.println("Connected new connection with id " + connectionId);
         return true;

@@ -23,7 +23,7 @@ Frame StompEncoderDecoder::decode(const std::string& rawMessage) {
     std::string bodyContent;
     char c;
     while (ss.get(c)) {
-        if (c == '\0') break; // Stop if we hit the null terminator
+        if (c == '\0') break;
         bodyContent += c;
     }
     frame.body = bodyContent;
@@ -31,28 +31,25 @@ Frame StompEncoderDecoder::decode(const std::string& rawMessage) {
     return frame;
 }
 
-// --- ENCODER (Object -> String) ---
+
 std::string StompEncoderDecoder::encode(const Frame& frame) {
     std::stringstream ss;
 
-    // 1. Command
+    
     ss << frame.command << "\n";
 
-    // 2. Headers
     for (const auto& pair : frame.headers) {
         ss << pair.first << ":" << pair.second << "\n";
     }
 
-    // 3. Empty Line (Separator)
     ss << "\n";
 
-    // 4. Body
     if (!frame.body.empty()) {
         ss << frame.body;
     }
     
     std::string finalString = ss.str();
-    finalString += '\0'; // Manually append the null byte
+    finalString += '\0'; 
     
     return finalString;
 }
