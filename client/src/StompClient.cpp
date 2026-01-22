@@ -17,22 +17,30 @@ ConnectionHandler *connectionHandler;
 std::thread *socketThread = nullptr;
 
 void closeConnection(ConnectionHandler* connectionHandler) {
-	if(loggedIn) {
+	shouldTerminate = true;
+	if(loggedIn && connectionHandler != nullptr) {
 		std::string frame = protocol.processInput("logout");
 		connectionHandler->sendBytes(frame.c_str(), frame.length());
 		loggedIn = false;
 	}
 	shouldTerminate = true;
-	connectionHandler->close();
-	
-	if(connectionHandler != nullptr)
-		delete connectionHandler;
-	if(socketThread != nullptr)
-		delete socketThread;
+	if (connectionHandler != nullptr) {
+        connectionHandler->close();
+    }	
+	if (socketThread != nullptr) {
+        if (socketThread->joinable()) {
+            socketThread->join();
+        }
+        delete socketThread;
+        socketThread = nullptr;
+    }
+	if (connectionHandler != nullptr) {
+        delete connectionHandler;
+        connectionHandler = nullptr; // Important for safety
+    }
+	loggedIn = false;
 	std::cout << "Connection closed." << std::endl;
 }
-
-
 
 void readTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
     while (true) {
@@ -40,11 +48,13 @@ void readTask(ConnectionHandler* connectionHandler, StompProtocol* protocol) {
         
         if (!connectionHandler->getFrameAscii(answer, '\0')) {
             std::cout << "Disconnected from server." << std::endl;
+			loggedIn = false;
             break; 
         }
 
-        
         if (!protocol->processServerFrame(answer)) {
+			std::cout << "Disconnected." << std::endl; // Explicitly tell the user
+			loggedIn = false;
             break; 
         }
     }
@@ -99,6 +109,20 @@ int main(int argc, char *argv[])
 			{
 				std::cout << "Error: Insufficient arguments for login." << std::endl;
 				continue;
+			}
+			if (socketThread != nullptr)
+			{
+				if (socketThread->joinable())
+				{
+					socketThread->join();
+				}
+				delete socketThread;
+				socketThread = nullptr;
+			}
+			if (connectionHandler != nullptr)
+			{
+				delete connectionHandler;
+				connectionHandler = nullptr;
 			}
 			std::string hostPort = words[1];
 			username = words[2];

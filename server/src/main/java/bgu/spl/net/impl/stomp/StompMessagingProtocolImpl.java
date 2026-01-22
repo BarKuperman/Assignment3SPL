@@ -199,7 +199,10 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         errorFrame.setCommand("ERROR");
         errorFrame.addHeader("message", messageHeader);
         errorFrame.setBody("The Message:\n-----\n" + causingFrame.toString() + "\n-----\n" + descriptionBody);
-                      
         connections.send(connectionId, errorFrame);
+
+        connections.disconnect(connectionId);
+        isLoggedIn = false;
+        shouldTerminate = true;
     }
 }

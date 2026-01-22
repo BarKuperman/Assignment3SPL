@@ -32,16 +32,23 @@ std::string StompProtocol::processInput(const std::string& line) {
     else if (command == "logout") {
         return buildDisconnect();
     }
-    else if (command == "summary") {
+    else if (command == "summary")
+    {
+        if (args.size() < 3)
+        {
+            std::cout << "Error: summary command requires: game_name user_name file_name" << std::endl;
+            return "";
+        }
         std::string summary = buildSummary(args);
-        std::ofstream outFile(args[2]+".txt");
-        if (outFile.is_open()) {
+        std::ofstream outFile(args[2] + ".txt");
+        if (outFile.is_open())
+        {
             outFile << summary;
             outFile.close();
         }
         return summary;
     }
-    
+
     return ""; 
 }
 
@@ -212,9 +219,10 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
             std::cout << "Logout receipt received. Disconnecting..." << std::endl;
             disconnectId = -1; 
             return false; 
+        }
     } 
     else if (command == "ERROR") {
-        std::cout << "Error from server: " << frame << std::endl;
+        std::cout << "Error from server: " << decodedFrame.headers["message"] << std::endl;
         return false; 
     }
     else if( command == "MESSAGE") {
