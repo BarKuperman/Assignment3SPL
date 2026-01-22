@@ -89,6 +89,11 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
             shouldTerminate = true;
             return;
         }
+        if (status == LoginStatus.ALREADY_LOGGED_IN) {
+            sendError(frame, "User already logged in", "User is already logged in from another client.");
+            shouldTerminate = true;
+            return;
+        }
         if (status == LoginStatus.WRONG_PASSWORD) {
             sendError(frame, "Wrong password", "Login failed: Wrong password");
             shouldTerminate = true;
@@ -201,6 +206,7 @@ public class StompMessagingProtocolImpl implements StompMessagingProtocol<Frame>
         errorFrame.setBody("The Message:\n-----\n" + causingFrame.toString() + "\n-----\n" + descriptionBody);
         connections.send(connectionId, errorFrame);
 
+        database.logout(connectionId);
         connections.disconnect(connectionId);
         isLoggedIn = false;
         shouldTerminate = true;

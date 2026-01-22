@@ -70,6 +70,7 @@ def init_database():
 
 def execute_sql_command(sql_command: str) -> str:
     try:
+        print("Executing SQL Command:", sql_command)
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         
@@ -78,6 +79,7 @@ def execute_sql_command(sql_command: str) -> str:
         conn.commit()
         affected_rows = cursor.rowcount
         conn.close()
+        print("done.")
         return f"SUCCESS:{affected_rows}"        
     except sqlite3.Error as e:
         return f"ERROR:{str(e)}"
@@ -92,6 +94,7 @@ def execute_sql_command(sql_command: str) -> str:
 
 def execute_sql_query(sql_query: str) -> str:
     try:
+        print("Executing SQL Query:", sql_query)
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         
@@ -99,6 +102,7 @@ def execute_sql_query(sql_query: str) -> str:
         
         results = cursor.fetchall()
         conn.close()
+        print("done.")
         return f"SUCCESS:{len(results)}|" + "|".join([str(row) for row in results])
             
     except sqlite3.Error as e:

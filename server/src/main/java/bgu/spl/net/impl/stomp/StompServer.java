@@ -9,8 +9,7 @@ import bgu.spl.net.srv.Server;
 public class StompServer {
 
     public static void main(String[] args) {
-        System.out.println("StompServer main not implemented yet");
-
+        
         int port = Integer.parseInt(args[0]);
         String serverType = args[1];
 

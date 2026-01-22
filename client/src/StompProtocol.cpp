@@ -146,7 +146,7 @@ std::string StompProtocol::buildSummary(const std::vector<std::string> &args)
     const names_and_events &game = gamesEvents[args[0]];
     std::string reportingUser = args[1];
     summaryString += game.team_a_name + " vs " + game.team_b_name + "\n";
-    std::cout << "Generating summary for " << game.team_a_name << " vs " << game.team_b_name << " for user " << reportingUser << std::endl;
+
     std::map<std::string, std::string> genStats;
     std::map<std::string, std::string> aStats;
     std::map<std::string, std::string> bStats;
@@ -208,12 +208,13 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
     std::string command = decodedFrame.command;
 
     if (command == "CONNECTED") {
-        std::cout << "Connected to server successfully." << std::endl;
+        //std::cout << "Connected to server successfully." << std::endl;
         return true;
     } 
     else if (command == "RECEIPT") {
         std::string receiptId = decodedFrame.headers["receipt-id"];
         std::cout << "Received receipt for ID: " << receiptId << std::endl;
+        //TODO: remove print reciept
 
         if (disconnectId != -1 && std::stoi(receiptId) == disconnectId) {
             std::cout << "Logout receipt received. Disconnecting..." << std::endl;
@@ -242,7 +243,6 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
             gamesEvents[topic].team_b_name = event.get_team_b_name();
             gamesEvents[topic].events.push_back(event);
         }
-        std::cout << "New message received:\n" << body << "on channel " << topic << std::endl;
     }
 
     return true; 

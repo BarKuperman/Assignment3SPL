@@ -48,7 +48,7 @@ public class ConnectionsImpl implements Connections<Frame> {
         channelMap.putIfAbsent(channel, new java.util.concurrent.CopyOnWriteArrayList<>());
         List<Integer> subscribers = channelMap.get(channel);
         subscribers.add(connectionId);
-        System.out.println("Added connection " + connectionId + " to channel " + channel);
+        //System.out.println("Added connection " + connectionId + " to channel " + channel);
 
     }
 
@@ -57,14 +57,14 @@ public class ConnectionsImpl implements Connections<Frame> {
             List<Integer> subscribers = channelMap.get(channel);
             subscribers.remove(Integer.valueOf(connectionId));
 
-            System.out.println("Removed connection " + connectionId + " from channel " + channel);
+            //System.out.println("Removed connection " + connectionId + " from channel " + channel);
         }
     }
 
     @Override
     public boolean connect(int connectionId, ConnectionHandler<Frame> handler) {
         connectionMap.put(connectionId, handler);
-        System.out.println("Connected new connection with id " + connectionId);
+        //System.out.println("Connected new connection with id " + connectionId);
         return true;
     }
 
@@ -74,7 +74,7 @@ public class ConnectionsImpl implements Connections<Frame> {
         userToIdMap.values().remove(connectionId);
         userTopicToIdMap.remove(connectionId);
         channelMap.values().forEach(list -> list.remove(Integer.valueOf(connectionId)));
-        System.out.println("Disconnected connection with id " + connectionId);
+        //System.out.println("Disconnected connection with id " + connectionId);
     }
 
     public void giveUserTopicToIdMap(int connectionId, Map<String, String> map) {
