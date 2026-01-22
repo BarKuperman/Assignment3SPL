@@ -70,7 +70,7 @@ public class Database {
 		}
 		if (addNewUserCase(connectionId, username, password)) {
 			String sql = String.format(
-					"INSERT INTO users (username, password, registration_date) VALUES ('%s', '%s', datetime('now'))",
+					"INSERT INTO users (username, password, registration_date) VALUES ('%s', '%s', datetime('now', '+2 hours'))",
 					escapeSql(username), escapeSql(password));
 			executeSQL(sql);
 
@@ -87,7 +87,7 @@ public class Database {
 
 	private void logLogin(String username) {
 		String sql = String.format(
-				"INSERT INTO login_history (username, login_time) VALUES ('%s', datetime('now'))",
+				"INSERT INTO login_history (username, login_time) VALUES ('%s', datetime('now', '+2 hours'))",
 				escapeSql(username));
 		executeSQL(sql);
 	}
@@ -126,7 +126,7 @@ public class Database {
 		User user = connectionsIdMap.get(connectionsId);
 		if (user != null) {
 			String sql = String.format(
-					"UPDATE login_history SET logout_time=datetime('now') " +
+					"UPDATE login_history SET logout_time=datetime('now', '+2 hours') " +
 							"WHERE username='%s' AND logout_time IS NULL " +
 							"ORDER BY login_time DESC LIMIT 1",
 					escapeSql(user.name));
@@ -150,7 +150,7 @@ public class Database {
 	public void trackFileUpload(String username, String filename, String gameChannel) {
 		String sql = String.format(
 				"INSERT INTO file_tracking (username, filename, upload_time, game_channel) " +
-						"VALUES ('%s', '%s', datetime('now'), '%s')",
+						"VALUES ('%s', '%s', datetime('now', '+2 hours'), '%s')",
 				escapeSql(username), escapeSql(filename), escapeSql(gameChannel));
 		executeSQL(sql);
 	}

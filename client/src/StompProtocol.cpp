@@ -213,11 +213,11 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
     } 
     else if (command == "RECEIPT") {
         std::string receiptId = decodedFrame.headers["receipt-id"];
-        std::cout << "Received receipt for ID: " << receiptId << std::endl;
-        //TODO: remove print reciept
+        //std::cout << "Received receipt for ID: " << receiptId << std::endl;
+        
 
         if (disconnectId != -1 && std::stoi(receiptId) == disconnectId) {
-            std::cout << "Logout receipt received. Disconnecting..." << std::endl;
+            //std::cout << "Logout receipt received. Disconnecting..." << std::endl;
             disconnectId = -1; 
             return false; 
         }
