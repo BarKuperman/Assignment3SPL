@@ -19,11 +19,11 @@ private:
     int receiptIdCounter;
 
     std::string currentUser; 
-    int disconnectId = -1;
+    int disconnectId;
     
     std::map<std::string, int> topicToSubId; 
     std::map<std::string, names_and_events> gamesEvents; 
-    std::map<std::string, std::string> topicsHalftimeState;
+    std::map<std::string, std::map<std::string, std::string>> topicsHalftimeState;
 
     std::mutex protocolMutex;
 

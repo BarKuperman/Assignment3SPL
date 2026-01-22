@@ -10,7 +10,7 @@ struct Frame {
     std::map<std::string, std::string> headers;
     std::string body;
 
-    Frame() = default;
+    Frame() : command(""), headers(), body("") {}
     
     // Helper to quick-add headers
     void addHeader(const std::string& key, const std::string& value) {

@@ -31,7 +31,5 @@ public class StompServer {
                     () -> new StompEncoderDecoder());
             server.serve();
         }
-        Database database = Database.getInstance();
-        database.printReport();
     }
 }

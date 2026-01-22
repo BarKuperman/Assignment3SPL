@@ -136,8 +136,7 @@ public class Database {
 			connectionsIdMap.remove(connectionsId);
 		}
 
-		//TODO: remove printReport
-		printReport();
+		//printReport();
 	}
 
 	/**

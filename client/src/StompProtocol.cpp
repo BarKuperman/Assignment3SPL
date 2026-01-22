@@ -4,8 +4,16 @@
 #include <fstream>
 #include "../include/StompEncoderDecoder.h"
 
-StompProtocol::StompProtocol() : subscriptionIdCounter(0), receiptIdCounter(0), topicToSubId(), gamesEvents(), currentUser("") {}
-
+StompProtocol::StompProtocol() : 
+    subscriptionIdCounter(0), 
+    receiptIdCounter(0), 
+    currentUser(""),    
+    disconnectId(-1),     
+    topicToSubId(), 
+    gamesEvents(),
+    topicsHalftimeState(), 
+    protocolMutex()        
+{}
 std::string StompProtocol::processInput(const std::string& line) {
     std::stringstream ss(line);
     std::string command;
@@ -167,12 +175,21 @@ std::string StompProtocol::buildSummary(const std::vector<std::string> &args)
 
     for (const Event &e : events)
     {
-        if(e.get_user() != reportingUser)
+        if (e.get_user() != reportingUser)
             continue;
-        genStats.insert(e.get_game_updates().begin(), e.get_game_updates().end());
-        aStats.insert(e.get_team_a_updates().begin(), e.get_team_a_updates().end());
-        bStats.insert(e.get_team_b_updates().begin(), e.get_team_b_updates().end());  
-        gameReports += std::to_string(e.get_time()) + " - " + e.get_name() + ":\n\n" + e.get_discription() + "\n\n\n";   
+        for (const auto &pair : e.get_game_updates())
+        {
+            genStats[pair.first] = pair.second;
+        }
+        for (const auto &pair : e.get_team_a_updates())
+        {
+            aStats[pair.first] = pair.second;
+        }
+        for (const auto &pair : e.get_team_b_updates())
+        {
+            bStats[pair.first] = pair.second;
+        }
+        gameReports += std::to_string(e.get_time()) + " - " + e.get_name() + ":\n\n" + e.get_discription() + "\n\n\n";
     }
     summaryString += "Game stats:\n";
     summaryString += "General Stats:\n";
@@ -230,46 +247,46 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
     {
         std::string body = decodedFrame.body;
         Event event(body);
+        std::string sender = event.get_user();
         std::string topic = decodedFrame.headers["destination"].substr(1);
 
         std::map<std::string, std::string> generalUpdates = event.get_game_updates();
 
+        std::lock_guard<std::mutex> lock(protocolMutex); // lock gamesEvents during update
         if (generalUpdates.count("before halftime"))
         {
-            topicsHalftimeState[topic] = generalUpdates["before halftime"];
+            topicsHalftimeState[topic][sender] = generalUpdates["before halftime"];
         }
         else
         {
             std::string state = "true";
-            if (topicsHalftimeState.count(topic))
+            if (topicsHalftimeState.count(topic) && topicsHalftimeState[topic].count(sender))
             {
-                state = topicsHalftimeState[topic];
+                state = topicsHalftimeState[topic][sender];
             }
 
             event.add_game_update("before halftime", state);
         }
 
+        if (gamesEvents.find(topic) == gamesEvents.end())
         {
-            std::lock_guard<std::mutex> lock(protocolMutex); // lock gamesEvents during update
-
-            if (gamesEvents.find(topic) == gamesEvents.end())
-            {
-                gamesEvents[topic] = names_and_events{event.get_team_a_name(), event.get_team_b_name(), std::vector<Event>()};
-            }
-
-            gamesEvents[topic].team_a_name = event.get_team_a_name();
-            gamesEvents[topic].team_b_name = event.get_team_b_name();
-            gamesEvents[topic].events.push_back(event);
+            gamesEvents[topic] = names_and_events{event.get_team_a_name(), event.get_team_b_name(), std::vector<Event>()};
         }
+
+        gamesEvents[topic].team_a_name = event.get_team_a_name();
+        gamesEvents[topic].team_b_name = event.get_team_b_name();
+        gamesEvents[topic].events.push_back(event);
     }
 
     return true;
 }
 
 void StompProtocol::clear() {
+    std::lock_guard<std::mutex> lock(protocolMutex);
     currentUser = "";
     topicToSubId.clear();
     gamesEvents.clear();
+    topicsHalftimeState.clear();
     receiptIdCounter = 0;
     subscriptionIdCounter = 0;
     disconnectId = -1;
