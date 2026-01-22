@@ -23,6 +23,7 @@ private:
     
     std::map<std::string, int> topicToSubId; 
     std::map<std::string, names_and_events> gamesEvents; 
+    std::map<std::string, std::string> topicsHalftimeState;
 
     std::mutex protocolMutex;
 

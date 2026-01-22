@@ -44,6 +44,7 @@ public:
     const std::map<std::string, std::string> &get_team_b_updates() const;
     const std::string &get_discription() const;
     const std::string &get_user() const;
+    void add_game_update(const std::string &key, const std::string &value) { this->game_updates[key] = value; }
 
 };
 

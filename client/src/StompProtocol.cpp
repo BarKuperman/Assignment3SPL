@@ -226,10 +226,28 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
         std::cout << "Error from server: " << decodedFrame.headers["message"] << std::endl;
         return false; 
     }
-    else if( command == "MESSAGE") {
+    else if (command == "MESSAGE")
+    {
         std::string body = decodedFrame.body;
         Event event(body);
         std::string topic = decodedFrame.headers["destination"].substr(1);
+
+        std::map<std::string, std::string> generalUpdates = event.get_game_updates();
+
+        if (generalUpdates.count("before halftime"))
+        {
+            topicsHalftimeState[topic] = generalUpdates["before halftime"];
+        }
+        else
+        {
+            std::string state = "true";
+            if (topicsHalftimeState.count(topic))
+            {
+                state = topicsHalftimeState[topic];
+            }
+
+            event.add_game_update("before halftime", state);
+        }
 
         {
             std::lock_guard<std::mutex> lock(protocolMutex); // lock gamesEvents during update
@@ -245,7 +263,7 @@ bool StompProtocol::processServerFrame(const std::string& frame) {
         }
     }
 
-    return true; 
+    return true;
 }
 
 void StompProtocol::clear() {
