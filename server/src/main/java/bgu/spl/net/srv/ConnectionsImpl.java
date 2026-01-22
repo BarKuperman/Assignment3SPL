@@ -6,9 +6,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import bgu.spl.net.impl.frame.Frame;
 
-
 public class ConnectionsImpl implements Connections<Frame> {
-    
+
     private ConcurrentHashMap<Integer, ConnectionHandler<Frame>> connectionMap;
     private ConcurrentHashMap<String, Integer> userToIdMap;// username to connectionId that's connected
     private ConcurrentHashMap<String, List<Integer>> channelMap;
@@ -25,7 +24,7 @@ public class ConnectionsImpl implements Connections<Frame> {
     public boolean send(int connectionId, Frame msg) {
         if (connectionMap.containsKey(connectionId)) {
             ConnectionHandler<Frame> handler = connectionMap.get(connectionId);
-            if(handler != null){
+            if (handler != null) {
                 handler.send(msg);
                 return true;
             }
@@ -39,7 +38,7 @@ public class ConnectionsImpl implements Connections<Frame> {
         List<Integer> connectionIds = channelMap.get(channel);
 
         for (Integer id : connectionIds) {
-            Frame message = msg;
+            Frame message = msg.clone();
             message.addHeader("subscription", userTopicToIdMap.get(id).get(channel));
             send(id, message);
         }
@@ -85,10 +84,9 @@ public class ConnectionsImpl implements Connections<Frame> {
     public boolean isUserConnected(String username) {
         return userToIdMap.containsKey(username);
     }
+
     public void addUserToIdMap(String username, int connectionId) {
         userToIdMap.put(username, connectionId);
     }
-
-    
 
 }

@@ -21,9 +21,10 @@ public class Frame {
         Frame frame = new Frame();
         String[] lines = msg.split("\n");
         int i = 0;
-        
+
         // Read Command
-        if (i < lines.length) frame.command = lines[i++].trim();
+        if (i < lines.length)
+            frame.command = lines[i++].trim();
 
         // Read Headers by splitting ":"
         while (i < lines.length && !lines[i].isEmpty()) {
@@ -33,7 +34,7 @@ public class Frame {
             }
             i++;
         }
-        
+
         // Read Body
         StringBuilder bodyBuilder = new StringBuilder();
         i++; // Skip blank line
@@ -42,7 +43,7 @@ public class Frame {
             i++;
         }
         // Remove the NULL character at the very end if it exists
-        frame.body = bodyBuilder.toString().replace("\u0000", ""); 
+        frame.body = bodyBuilder.toString().replace("\u0000", "");
         return frame;
     }
 
@@ -68,5 +69,9 @@ public class Frame {
         sb.append("\n");
         sb.append(body);
         return sb.toString();
+    }
+
+    public Frame clone() {
+        return new Frame(this.command, new HashMap<>(this.headers), this.body);
     }
 }
